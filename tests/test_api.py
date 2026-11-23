@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from app import main
+from app import auth, main
 from app.fetcher import Document, DownloadError, ReportError
 from tests.test_parser import STATEMENT_PAGES
 
@@ -18,9 +18,12 @@ def _pdf_bytes(pages: list[list[str]]) -> bytes:
 
 
 @pytest.fixture()
-def client(tmp_path, monkeypatch):
+def client(tmp_path, monkeypatch, mongo):
     monkeypatch.setattr(main, "DATA_DIR", tmp_path)
-    return TestClient(main.app)
+    auth.create_user(mongo, "tester", "test-pass")
+    c = TestClient(main.app)
+    assert c.post("/api/auth/login", json={"username": "tester", "password": "test-pass"}).status_code == 200
+    return c
 
 
 def test_spread_publish_and_fetch(client, monkeypatch):

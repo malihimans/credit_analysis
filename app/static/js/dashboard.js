@@ -1,4 +1,4 @@
-import { api, el, formatNumber, formatPct, UNITS } from "./common.js";
+import { api, el, formatNumber, formatPct, setupSession, UNITS } from "./common.js";
 
 const dashboardId = window.location.pathname.split("/").filter(Boolean).pop();
 const state = { data: null, unit: "auto", charts: {} };
@@ -272,6 +272,7 @@ async function setupCompanySelect() {
 }
 
 async function main() {
+  setupSession();
   setupTabs();
   try {
     state.data = await api(`/api/dashboards/${dashboardId}`);

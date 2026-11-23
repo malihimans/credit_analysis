@@ -108,6 +108,10 @@ table.fin .derived { color: var(--muted); font-size: 11px; margin-left: 6px; }
 .list-item .meta { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list-item .grow { flex: 1; min-width: 0; }
 
+/* ---------- login */
+.login { max-width: 420px; margin: 80px auto; padding: 0 18px; }
+.user-name { color: var(--muted); font-size: 13px; }
+
 @media (max-width: 1100px) {
   .overview { grid-template-columns: 1fr; }
   .charts { grid-template-columns: 1fr; }

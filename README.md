@@ -15,14 +15,40 @@ dashboard:
 
 ## Run
 
+The app needs a running MongoDB, which stores the login users and sessions. On macOS:
+
+```bash
+brew tap mongodb/brew
+brew install mongodb/brew/mongodb-community --without-mongosh
+brew services start mongodb/brew/mongodb-community
+```
+
+Then install the app, create a user, and start the server:
+
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/python scripts/create_user.py Employee1      # prompts for the password
 .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000, enter the company name and the report URL, and click
+Open http://127.0.0.1:8000, sign in, enter the company name and the report URL, and click
 **Spread & publish dashboard**.
+
+## Login
+
+Every page and API call requires a signed-in user. Unauthenticated page requests are redirected
+to `/login`, and API calls return HTTP 401.
+
+- Users live in the `users` collection of the `financial_spreading` database. Passwords are
+  stored only as salted scrypt hashes. User names are case-insensitive; passwords are not.
+- Signing in creates a session in the `sessions` collection (only a SHA-256 hash of the cookie
+  value is stored) and sets an HttpOnly, SameSite=Lax cookie. Sessions expire after 12 hours.
+- Add a user: `.venv/bin/python scripts/create_user.py <name>`. Reset a password with `--reset`,
+  which also signs that user out everywhere. The password can also be passed in the
+  `NEW_USER_PASSWORD` environment variable.
+- Settings: `MONGODB_URI` (default `mongodb://localhost:27017`) and `MONGODB_DB` (default
+  `financial_spreading`). If MongoDB is unreachable, login and API calls return HTTP 503.
 
 If the report cannot be downloaded (for example because the site blocks automated downloads, or the
 link is a web page instead of the report), an **Upload report** box appears. Open the link in your
@@ -56,6 +82,9 @@ Failed spreads return HTTP 422 with `{"detail": {"code", "message"}}`. The `code
 
 | Method | Path | Description |
 | --- | --- | --- |
+| POST | `/api/auth/login` | `{"username", "password"}`: sign in and set the session cookie |
+| POST | `/api/auth/logout` | end the session |
+| GET | `/api/auth/me` | the signed-in user |
 | POST | `/api/spread` | `{"company_name", "url"}`: spread the report and publish a dashboard |
 | POST | `/api/spread/upload` | multipart form `company_name`, `file` (PDF/HTML, max 150 MB), optional `url` |
 | GET | `/api/dashboards` | list published dashboards |

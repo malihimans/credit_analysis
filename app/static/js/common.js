@@ -20,6 +20,10 @@ export async function api(path, options = {}) {
   const res = await fetch(path, { headers, ...options });
   let body = null;
   try { body = await res.json(); } catch { /* non-JSON response */ }
+  if (res.status === 401 && !path.startsWith("/api/auth/login")) {
+    const next = window.location.pathname + window.location.search;
+    window.location.href = `/login?next=${encodeURIComponent(next)}`;
+  }
   if (!res.ok) {
     const detail = body && body.detail;
     let msg = detail;
@@ -31,6 +35,20 @@ export async function api(path, options = {}) {
     throw err;
   }
   return body;
+}
+
+// Fills the signed-in user's name and wires the Log out button in the top bar.
+export async function setupSession() {
+  const nameEl = document.getElementById("user-name");
+  const logout = document.getElementById("logout");
+  logout?.addEventListener("click", async () => {
+    logout.disabled = true;
+    try { await api("/api/auth/logout", { method: "POST" }); } finally { window.location.href = "/login"; }
+  });
+  try {
+    const me = await api("/api/auth/me");
+    if (nameEl) nameEl.textContent = me.username;
+  } catch { /* 401 already redirects to the login page */ }
 }
 
 export const UNITS = {

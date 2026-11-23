@@ -1,4 +1,4 @@
-import { api, el } from "./common.js";
+import { api, el, setupSession } from "./common.js";
 
 const form = document.getElementById("spread-form");
 const statusEl = document.getElementById("status");
@@ -130,4 +130,5 @@ async function loadList() {
   );
 }
 
+setupSession();
 loadList();

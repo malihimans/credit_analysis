@@ -9,11 +9,13 @@ import time
 import uuid
 from pathlib import Path
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import APIRouter, Depends, FastAPI, File, Form, HTTPException, Request, Response, UploadFile
+from fastapi.responses import FileResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from pymongo.errors import PyMongoError
 
+from . import auth
 from .fetcher import MAX_BYTES, Document, DownloadError, ReportError, document_from_bytes, load_document
 from .parser import analyze
 
@@ -25,12 +27,21 @@ DATA_DIR.mkdir(parents=True, exist_ok=True)
 app = FastAPI(title="Financial Spreading")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
+# Everything except the login page, the login/logout calls and static assets requires a session.
+pages = APIRouter(dependencies=[Depends(auth.require_page_user)])
+api = APIRouter(prefix="/api", dependencies=[Depends(auth.require_api_user)])
+
 _ID_RE = re.compile(r"^[a-f0-9]{12}$")
 
 
 class SpreadRequest(BaseModel):
     company_name: str = Field(min_length=1, max_length=200)
     url: str = Field(min_length=8, max_length=2000)
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(min_length=1, max_length=100)
+    password: str = Field(min_length=1, max_length=200)
 
 
 class NoDataError(ReportError):
@@ -80,18 +91,72 @@ def _path(dashboard_id: str) -> Path:
     return p
 
 
-@app.get("/")
+# ---------------------------------------------------------------- login
+
+@app.get("/login")
+def login_page(request: Request):
+    try:
+        user = auth.current_user(request)
+    except HTTPException:
+        user = None
+    if user:
+        return RedirectResponse("/", status_code=303)
+    return FileResponse(STATIC / "login.html")
+
+
+@app.post("/api/auth/login")
+def login(req: LoginRequest, request: Request, response: Response):
+    try:
+        db = auth.get_db()
+        user = auth.authenticate(db, req.username, req.password)
+        if user is None:
+            raise HTTPException(401, {"code": "invalid_credentials", "message": "Incorrect username or password."})
+        token = auth.create_session(db, user)
+    except (auth.AuthUnavailable, PyMongoError) as exc:
+        raise auth.unavailable_error() from exc
+    response.set_cookie(
+        auth.SESSION_COOKIE,
+        token,
+        max_age=int(auth.SESSION_TTL.total_seconds()),
+        httponly=True,
+        samesite="lax",
+        secure=request.url.scheme == "https",
+        path="/",
+    )
+    return {"username": user}
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request, response: Response):
+    try:
+        auth.delete_session(auth.get_db(), request.cookies.get(auth.SESSION_COOKIE))
+    except (auth.AuthUnavailable, PyMongoError):
+        pass  # the cookie is still cleared; the session expires on its own
+    response.delete_cookie(auth.SESSION_COOKIE, path="/")
+    return {"logged_out": True}
+
+
+@api.get("/auth/me")
+def me(user: str = Depends(auth.require_api_user)):
+    return {"username": user}
+
+
+# ---------------------------------------------------------------- pages
+
+@pages.get("/")
 def index():
     return FileResponse(STATIC / "index.html")
 
 
-@app.get("/dashboard/{dashboard_id}")
+@pages.get("/dashboard/{dashboard_id}")
 def dashboard_page(dashboard_id: str):
     _path(dashboard_id)
     return FileResponse(STATIC / "dashboard.html")
 
 
-@app.post("/api/spread")
+# ---------------------------------------------------------------- API
+
+@api.post("/spread")
 def spread(req: SpreadRequest):
     url = req.url.strip()
     try:
@@ -101,7 +166,7 @@ def spread(req: SpreadRequest):
     return _publish(dashboard)
 
 
-@app.post("/api/spread/upload")
+@api.post("/spread/upload")
 def spread_upload(
     company_name: str = Form(min_length=1, max_length=200),
     file: UploadFile = File(),
@@ -123,7 +188,7 @@ def spread_upload(
     return _publish(dashboard)
 
 
-@app.get("/api/dashboards")
+@api.get("/dashboards")
 def list_dashboards():
     out = []
     for p in sorted(DATA_DIR.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True):
@@ -142,18 +207,18 @@ def list_dashboards():
     return out
 
 
-@app.get("/api/dashboards/{dashboard_id}")
+@api.get("/dashboards/{dashboard_id}")
 def get_dashboard(dashboard_id: str):
     return json.loads(_path(dashboard_id).read_text())
 
 
-@app.delete("/api/dashboards/{dashboard_id}")
+@api.delete("/dashboards/{dashboard_id}")
 def delete_dashboard(dashboard_id: str):
     _path(dashboard_id).unlink()
     return {"deleted": dashboard_id}
 
 
-@app.get("/api/dashboards/{dashboard_id}/csv")
+@api.get("/dashboards/{dashboard_id}/csv")
 def export_csv(dashboard_id: str):
     d = json.loads(_path(dashboard_id).read_text())
     periods = d["periods"]
@@ -172,3 +237,7 @@ def export_csv(dashboard_id: str):
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{name}_spread.csv"'},
     )
+
+
+app.include_router(pages)
+app.include_router(api)

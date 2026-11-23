@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · Financial Spreading</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">FINANCIAL SPREADING<span class="chev">&gt;</span><span class="view">SIGN IN</span></div>
+  </header>
+  <main class="login">
+    <section class="panel">
+      <div class="panel-head">Employee sign in<span class="chev">&gt;</span></div>
+      <div class="panel-body">
+        <form id="login-form" class="form" autocomplete="on">
+          <label>User name
+            <input id="username" name="username" required maxlength="100" autocomplete="username" autofocus>
+          </label>
+          <label>Password
+            <input id="password" name="password" type="password" required maxlength="200" autocomplete="current-password">
+          </label>
+          <div class="actions">
+            <button id="login-submit" class="btn" type="submit">Sign in</button>
+            <span id="login-status" class="status" role="status"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="/static/js/login.js"></script>
+</body>
+</html>
