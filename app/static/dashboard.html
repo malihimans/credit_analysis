@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Overview · Financial Spreading</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <script src="/static/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="title"><span id="company-title">Loading…</span><span class="chev">&gt;</span><span class="view" id="view-title">OVERVIEW</span></div>
+    <div class="controls">
+      <select id="company-select" aria-label="Company"></select>
+      <select id="unit-select" aria-label="Display units">
+        <option value="auto">Units: Auto</option>
+        <option value="actual">Units: Actual</option>
+        <option value="thousands">Units: Thousands</option>
+        <option value="millions">Units: Millions</option>
+        <option value="billions">Units: Billions</option>
+      </select>
+      <span class="select" id="currency-badge">–</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="controls">
+      <a class="btn ghost" id="csv-link" href="#">Export CSV</a>
+      <a class="btn" href="/">New spread</a>
+    </div>
+  </header>
+  <nav class="tabs">
+    <div class="tab active" data-tab="overview">Overview</div>
+    <div class="tab" data-tab="spreading">Financial Spreading</div>
+    <div class="tab" data-tab="source">Annual Report</div>
+  </nav>
+
+  <main id="tab-overview" class="overview">
+    <aside class="panel">
+      <div class="panel-head">Company Snapshot<span class="chev">&gt;</span><span class="spacer"></span></div>
+      <div class="panel-body">
+        <div class="subhead">Company Profile<span class="chev">&gt;</span></div>
+        <div id="snapshot"></div>
+      </div>
+    </aside>
+    <section class="right">
+      <div class="charts">
+        <div class="panel">
+          <div class="panel-head">Sales<span class="chev">&gt;</span><span class="hint" id="sales-hint"></span></div>
+          <div class="panel-body">
+            <div class="legend"><span class="swatch"></span>Financial Spreading - Sales</div>
+            <div class="chart-wrap"><canvas id="sales-chart"></canvas></div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">Gross Margin<span class="chev">&gt;</span><span class="hint" id="gm-hint"></span></div>
+          <div class="panel-body">
+            <div class="legend"><span class="swatch"></span>Financial Spreading - Gross Margin</div>
+            <div class="chart-wrap"><canvas id="gm-chart"></canvas></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">Financial Highlights<span class="chev">&gt;</span><span class="hint" id="units-hint"></span></div>
+        <div class="table-scroll"><table class="fin" id="highlights"></table></div>
+      </div>
+    </section>
+  </main>
+
+  <main id="tab-spreading" class="spread" hidden>
+    <div class="panel">
+      <div class="panel-head">Standardised Line Items<span class="chev">&gt;</span></div>
+      <div class="notice">Each value is taken from the report row shown in "Source". Derived rows are computed from other items.</div>
+      <div class="table-scroll"><table class="fin" id="items-table"></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">Income Statement (as reported)<span class="chev">&gt;</span></div>
+      <div class="table-scroll"><table class="fin" id="is-table"></table></div>
+    </div>
+    <div class="panel">
+      <div class="panel-head">Balance Sheet (as reported)<span class="chev">&gt;</span></div>
+      <div class="table-scroll"><table class="fin" id="bs-table"></table></div>
+    </div>
+  </main>
+
+  <main id="tab-source" class="spread" hidden>
+    <div class="panel">
+      <div class="panel-head">Source Report<span class="chev">&gt;</span></div>
+      <div class="panel-body" id="source-body"></div>
+    </div>
+  </main>
+
+  <script type="module" src="/static/js/dashboard.js"></script>
+</body>
+</html>

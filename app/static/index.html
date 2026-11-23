@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financial Spreading</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">FINANCIAL SPREADING<span class="chev">&gt;</span><span class="view">NEW SPREAD</span></div>
+  </header>
+  <main class="home">
+    <h1>Spread a company's <span>financial report</span></h1>
+    <p class="lead">Enter the company name and a link to its annual report (PDF or HTML, e.g. an SEC 10-K).
+      The report is downloaded, the income statement and balance sheet are extracted, and a dashboard is published.
+      If the link cannot be downloaded, you can upload the file instead.</p>
+    <section class="panel">
+      <div class="panel-head">Report details<span class="chev">&gt;</span></div>
+      <div class="panel-body">
+        <form id="spread-form" class="form" autocomplete="off">
+          <label>Company name
+            <input id="company" name="company_name" required maxlength="200" placeholder="e.g. Tesla">
+          </label>
+          <label>Financial report URL
+            <input id="url" name="url" type="url" required placeholder="https://.../annual-report-2024.pdf">
+          </label>
+          <div class="actions">
+            <button id="submit" class="btn" type="submit">Spread &amp; publish dashboard</button>
+            <span id="status" class="status" role="status"></span>
+          </div>
+          <a href="#" id="show-upload" class="small-link">Already have the report file? Upload it instead</a>
+        </form>
+        <div id="upload-box" class="upload-box" hidden>
+          <div class="subhead">Upload report<span class="chev">&gt;</span></div>
+          <p id="upload-note" class="upload-note">Upload the report as a PDF or HTML file (max 150 MB).</p>
+          <div class="form">
+            <label for="file">Report file (PDF or HTML)
+              <input id="file" type="file" accept=".pdf,.htm,.html,.xhtml,application/pdf,text/html">
+            </label>
+            <div class="actions">
+              <button id="upload-submit" class="btn" type="button">Upload &amp; publish dashboard</button>
+              <span id="upload-status" class="status" role="status"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="panel list">
+      <div class="panel-head">Published dashboards<span class="chev">&gt;</span></div>
+      <div id="dashboards"><div class="empty">Loading…</div></div>
+    </section>
+  </main>
+  <script type="module" src="/static/js/index.js"></script>
+</body>
+</html>
